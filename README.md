@@ -3,7 +3,7 @@
 # <img height="25" src="logos/test_visibility_logo.png" /> Datadog Test Optimization GitHub Action
 
 GitHub Action that installs and configures [Datadog Test Optimization](https://docs.datadoghq.com/tests/).
-Supported languages are .NET, Java, Javascript, Python, Ruby and Go.
+Supported languages are .NET, Java, Javascript, Python, Ruby, Go and Rust.
 
 ## About Datadog Test Optimization
 
@@ -35,6 +35,8 @@ It can help you investigate and mitigate performance problems and test failures 
 
 ### Choose an action version
 
+Starting with v3, each action release pins its default library versions instead of resolving `latest` at runtime. Rust is the exception: `rust-tracer-version` follows the latest dd-test-rs release. The action reference after `@` determines whether your workflow receives newer action releases and their pinned library versions:
+
 | Reference | Example | Advantages | Disadvantages |
 | --------- | ------- | ---------- | ------------- |
 | Moving major | `step-security/test-visibility-github-action@v3` | Automatically receives reviewed bug fixes and library bumps released within v3. It will not move to v4. | The action code and default library versions can change between workflow runs. |
@@ -64,18 +66,18 @@ The action has the following parameters:
 
 | Name                           | Description                                                                                                                                                                                                                                                                                         | Required | Default       |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------- |
-| languages                      | List of languages to be instrumented. Can be either "all" or any of "java", "js", "python", "dotnet", "ruby", "go" (multiple languages can be specified as a space-separated list).                                                                                                                 | true     |               |
+| languages                      | List of languages to be instrumented. Can be either "all" or any of "java", "js", "python", "dotnet", "ruby", "go", "rust" (multiple languages can be specified as a space-separated list).                                                                                                         | true     |               |
 | api_key                        | Datadog API key. Can be found at <https://app.datadoghq.com/organization-settings/api-keys>                                                                                                                                                                                                           | true     |               |
 | site                           | Datadog site. See <https://docs.datadoghq.com/getting_started/site> for more information about sites.                                                                                                                                                                                                 | false    | datadoghq.com |
 | service                        | The name of the service or library being tested.                                                                                                                                                                                                                                                    | false    |               |
-| dotnet-tracer-version          | The version of Datadog .NET tracer to use.                                                                                                                                                                                                                                                         | false    | 3.55.1        |
-| java-tracer-version            | The version of Datadog Java tracer to use.                                                                                                                                                                                                                                                         | false    | 1.67.1        |
-| js-tracer-version              | The version of Datadog JS tracer to use.                                                                                                                                                                                                                                                           | false    | 6.21.0        |
-| python-tracer-version          | The version of Datadog Python tracer to use.                                                                                                                                                                                                                                                       | false    | 4.15.6        |
-| python-coverage-version        | The version of the Python `coverage` package to use.                                                                                                                                                                                                                                               | false    | 7.16.2        |
-| ruby-tracer-version            | The version of datadog-ci Ruby gem to use.                                                                                                                                                                                                                                                         | false    | 1.42.0        |
-| go-tracer-version              | The version of Orchestrion to use.                                                                                                                                                                                                                                                                 | false    | v1.14.0       |
-| go-module-dir                  | Path to the Go module root directory to instrument. Use this when the repository contains multiple Go modules or the Go module is not in the workspace root.                                                                                                                                       | false    |               |
+| dotnet-tracer-version          | The version of Datadog .NET tracer to use.                                                                                                                                                                                                                                                         | false    | 3.59.0        |
+| java-tracer-version            | The version of Datadog Java tracer to use.                                                                                                                                                                                                                                                         | false    | 1.69.1        |
+| js-tracer-version              | The version of Datadog JS tracer to use.                                                                                                                                                                                                                                                           | false    | 6.27.0        |
+| python-tracer-version          | The version of Datadog Python tracer to use.                                                                                                                                                                                                                                                       | false    | 4.17.2        |
+| python-coverage-version        | The version of the Python `coverage` package to use.                                                                                                                                                                                                                                               | false    | 7.17.5        |
+| ruby-tracer-version            | The version of datadog-ci Ruby gem to use.                                                                                                                                                                                                                                                         | false    | 1.44.1        |
+| go-tracer-version              | The version of [ddtest](https://github.com/DataDog/ddtest) to use for Go, `v1.14.0` or newer. See [Tracing Go tests](#tracing-go-tests).                                                                                                                                                           | false    | v1.18.0       |
+| rust-tracer-version            | The version of [dd-test-rs](https://github.com/DataDog/dd-test-rs) to use for Rust. Defaults to the latest dd-test-rs release. A value that names no dd-test-rs release also installs the latest release, with a warning. See [Tracing Rust tests](#tracing-rust-tests).                           | false    | latest        |
 | java-instrumented-build-system | If provided, only the specified build systems will be instrumented (allowed values are `gradle`,`maven`,`sbt`,`ant`,`all`). `all` is a special value that instruments every Java process. If this property is not provided, all known build systems will be instrumented (Gradle, Maven, SBT, Ant). | false    |               |
 | java-tracer-repository-url     | Base URL of a Maven repository (or proxy/mirror) used to download the Java tracer JAR and its sha256. The path under the base must follow the standard Maven layout for `com.datadoghq:dd-java-agent`. Defaults to Maven Central.                                            | false    |               |
 | java-tracer-repository-auth-header | Optional HTTP header used to authenticate against `java-tracer-repository-url`, provided as a complete `Name: Value` string (e.g. `Authorization: Bearer <token>`). Only used when `java-tracer-repository-url` is set. Redirects are followed by default; the header will be re-sent on each redirect hop. `curl` strips `Authorization` and `Cookie` headers on cross-origin redirects (different host, port, or scheme), but `wget` does not strip any header. Custom header names (e.g. `X-API-Key`) are never stripped by either tool — prefer the `Authorization: …` form when possible.                       | false    |               |
@@ -96,7 +98,7 @@ Set a library's version input to override the default selected by the action rel
     java-tracer-version: 1.64.0
 ```
 
-This lets you receive action updates while holding a particular library at a version you have validated. That library will not receive automatic bumps, so update the input explicitly when you want a newer version. The same behavior applies to every library-version input in the table above.
+This lets you receive action updates while holding a particular library at a version you have validated. That library will not receive automatic bumps, so update the input explicitly when you want a newer version. The same behavior applies to every library-version input in the table above, except `go-tracer-version` for a value set before the action moved from Orchestrion to ddtest; see [Tracing Go tests](#tracing-go-tests).
 
 ### Additional configuration
 
@@ -127,24 +129,11 @@ By default the Java tracer JAR is fetched from Maven Central (`https://repo1.mav
 
 The base URL must expose the standard Maven layout for `com.datadoghq:dd-java-agent` (i.e. `<base>/<version>/dd-java-agent-<version>.jar` and the matching `.sha256`, plus `<base>/maven-metadata.xml` when no `java-tracer-version` is pinned). The `.sha256` files are still verified.
 
-### Go multi-module repositories
-
-If your repository contains multiple Go modules, or the Go module you want to instrument is not at the workspace root, set `go-module-dir` to the module root directory that contains the target `go.mod` file:
-
-```yaml
-- name: Configure Datadog Test Optimization
-  uses: step-security/test-visibility-github-action@v3
-  with:
-    languages: go
-    api_key: ${{ secrets.DD_API_KEY }}
-    go-module-dir: ./services/payments
-```
-
 ## Limitations
 
 For security reasons Github [does not allow](https://github.blog/changelog/2023-10-05-github-actions-node_options-is-now-restricted-from-github_env/) actions to alter the `NODE_OPTIONS` environment variable, so you'll have to pass it manually.
 
-### Tracing JS tests (except `vitest` and `cypress`)
+### Tracing JS tests (except `vitest`)
 
 If you're running tests with [vitest](https://github.com/vitest-dev/vitest), go to [Tracing vitest tests](#tracing-vitest-tests).
 
@@ -158,11 +147,9 @@ To work around the `NODE_OPTIONS` limitation, the action provides a separate `DD
     NODE_OPTIONS: -r ${{ env.DD_TRACE_PACKAGE }}
 ```
 
-**NOTE**: To instrument your [Cypress](https://www.cypress.io/) tests with Datadog Test Optimization, please follow the manual steps in the [docs](https://docs.datadoghq.com/tests/setup/javascript/?tab=cypress).
-
 ### Tracing vitest tests
 
-ℹ️ This section is only relevant if you're running tests with [vitest](https://github.com/vitest-dev/vitest).
+ℹ️ This section is only relevant if you're running tests with [vitest](https://github.com/vitest-dev/vitest). Vitest is ESM first and requires the additional `--import` flag shown below.
 
 To work around the `NODE_OPTIONS` limitation, the action provides a separate `DD_TRACE_PACKAGE` and `DD_TRACE_ESM_IMPORT` variables that need to be appended to `NODE_OPTIONS` manually:
 
@@ -175,3 +162,52 @@ To work around the `NODE_OPTIONS` limitation, the action provides a separate `DD
 ```
 
 **Important**: `vitest` and `dd-trace` require Node.js>=18.19 or Node.js>=20.6 to work together.
+
+### Tracing Go tests
+
+Go tests report through [`ddtest instrument`](https://github.com/DataDog/ddtest/blob/main/ddto/README.md). The action puts ddtest's `go` command first on `PATH` for the job's next steps. That `go` runs `go test` through ddtest, also when `make`, a script or [gotestsum](https://github.com/gotestyourself/gotestsum) starts it, and runs every other `go` command unchanged. The action does not modify your `go.mod`, and a repository with several Go modules needs no configuration.
+
+```yaml
+steps:
+  - name: Set up Go
+    uses: actions/setup-go@v7
+    with:
+      go-version: stable
+  - name: Configure Datadog Test Optimization
+    uses: step-security/test-visibility-github-action@v3
+    with:
+      languages: go
+      api_key: ${{ secrets.DD_API_KEY }}
+  - name: Run tests
+    run: go test ./...
+```
+
+- Set up Go 1.25 or newer before this action. With an older Go, the action prints a warning and skips Go instrumentation, and the job continues. Your `go.mod` can still declare an older Go version.
+- Run the tests in a later step of the same job, not in a Docker container action, since ddtest's `go` command lives in the runner user's cache directory. No step after this action may put another `go` first on `PATH`, such as setting up Go again; otherwise `go test` runs without Test Optimization.
+- Keep the `.datadog` folder that the action creates in the workspace until the tests have run. On Linux and macOS, ddtest's `go` command is a link to the executable in that folder: if a later step deletes it, as `actions/checkout` or `git clean` do, `go` is the toolchain's again and `go test` runs without Test Optimization, with no warning.
+- With Test Impact Analysis, build the tests with coverage in count or atomic mode, such as `go test -cover -covermode=atomic ./...`, so each test reports the code it ran.
+- `go-tracer-version` selects a ddtest release. Up to v3.3.0, the action instrumented Go with Orchestrion and this input selected an Orchestrion version, so a value set then no longer installs that version. A value that names no ddtest release from `v1.14.0` on, such as `v1.8.0`, installs the latest ddtest with a warning, and a version from `v1.14.0` on installs the ddtest release with the same number. To keep Orchestrion, pin the action to v3.3.0 or earlier, by tag or full commit SHA. The `go-module-dir` input is deprecated and has no effect.
+
+### Tracing Rust tests
+
+Rust tests report through [dd-test-rs](https://github.com/DataDog/dd-test-rs). The action installs `dd-test-wrapper` in the `.datadog` folder and sets `RUSTC_WORKSPACE_WRAPPER` to its absolute path for the job's next steps, so `cargo test` and `cargo nextest run` report to Test Optimization without changes to your project.
+
+```yaml
+steps:
+  - name: Configure Datadog Test Optimization
+    uses: step-security/test-visibility-github-action@v3
+    with:
+      languages: rust
+      api_key: ${{ secrets.DD_API_KEY }}
+  - name: Run tests
+    run: cargo test
+```
+
+- The runner needs Cargo and Rust 1.81 or newer. With `languages: rust`, the action fails when either is missing or too old; with `languages: all`, it skips Rust with a warning and the job continues.
+- Linux and macOS on `amd64` and `arm64` are supported. Elsewhere, such as on Windows, the action skips Rust with a warning.
+- Run the tests in a later step of the same job, on the same machine or container. Test binaries start the wrapper from the absolute path that built them, so a test binary copied to another machine reports nothing unless `DD_TEST_AGENT` names the wrapper there.
+- The first build with the wrapper recompiles your workspace crates, because Cargo includes the wrapper in its build fingerprint. Dependencies stay cached.
+- Doctests, tests with a custom harness (`harness = false` or `#![test_runner]`) and test builds with `panic = "abort"` run normally but are not reported.
+- Test Impact Analysis and code coverage are not supported for Rust yet.
+- A `RUSTC_WORKSPACE_WRAPPER` that is already set is replaced, with a warning. Tools set through `RUSTC_WRAPPER`, such as sccache, keep working.
+- `rust-tracer-version` selects a [dd-test-rs release](https://github.com/DataDog/dd-test-rs/releases), with or without the `v` prefix. It defaults to the latest release, because dd-test-rs is in Preview. A value that names no release also installs the latest one, with a warning.
