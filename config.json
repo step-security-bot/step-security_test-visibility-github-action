@@ -5,8 +5,8 @@
   "action_type": "composite",
   "upstream": {
     "repository": "DataDog/test-visibility-github-action",
-    "synced_tag": "v3.6.0",
-    "synced_commit": "84bb43cbbe2f35bfbb4e696d0c77344ea8623793",
+    "synced_tag": "v3.6.1",
+    "synced_commit": "9e3bec10b31b0aa0d161de3cad4ede89fd333961",
     "archived": false
   }
 }
